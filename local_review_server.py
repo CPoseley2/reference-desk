@@ -127,7 +127,12 @@ class Handler(BaseHTTPRequestHandler):
  def reply(self,status,v):
   data=json.dumps(v).encode();self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.write_bytes(data)
  def hostok(self):return self.headers.get('Host')==self.server.origin.split('://')[1]
+ def storage_error(self):
+  return self.reply(503,{'error':'Reference Desk cannot access its files. Check that its drive is connected and that macOS allows Reference Desk to access the framework folder. Restart the local service after restoring access.','code':'storage_unavailable'})
  def do_GET(self):
+  try:return self.get_request()
+  except PermissionError:return self.storage_error()
+ def get_request(self):
   if not self.hostok():return self.reply(403,{'error':'Invalid Host'})
   parsed=urllib.parse.urlsplit(self.path);path=urllib.parse.unquote(parsed.path)
   if path=='/api/health':return self.reply(200,{'service':'desk.local-review','bulk_approvals':True,'image_generation':True,'instance_id':self.server.instance_id,'pid':os.getpid(),'asset_root':str(self.store.root)})
@@ -189,6 +194,7 @@ class Handler(BaseHTTPRequestHandler):
    else:return self.reply(404,{'error':'Not found'})
    self.reply(409 if conflict else 200,{**new,'csrf_token':self.store.token,'conflict':conflict})
   except (ValueError,TypeError,KeyError,AssertionError,AttributeError)as e:self.reply(400,{'error':str(e)})
+  except PermissionError:self.storage_error()
   except Exception:self.reply(500,{'error':'Save failed; previous durable state retained. Check server log.'})
  def do_OPTIONS(self):self.reply(403,{'error':'Cross-origin requests are not allowed'})
 def create_server(root,state,port):
