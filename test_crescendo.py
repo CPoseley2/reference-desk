@@ -1,4 +1,5 @@
 """Exercise uploads, actual analysis, playback, and isolated review saves in a disposable app."""
+import http.client
 import io
 import json
 import math
@@ -175,8 +176,25 @@ class CrescendoTests(unittest.TestCase):
     def test_tokens_validation_and_empty_library(self):
         other = self.server.libraries.context(self.second).store.token
         path = self.base + 'api/crescendo?title=test&filename=test.wav'
-        self.assertEqual(self.request(path, self.audio, {'Origin': self.origin, 'X-DESK-CSRF': other})[0], 403)
-        self.assertEqual(self.request(path, self.audio, {'Origin': 'https://example.org', 'X-DESK-CSRF': self.token})[0], 403)
+        # Authentication must reject the headers before accepting any audio.
+        # Sending the full recording races the rejection and can produce a TCP
+        # reset while urllib is still writing, hiding the valid 403 response.
+        before = json.loads(self.request(self.base + 'api/crescendo')[2])['jobs']
+        for headers in ({'Origin': self.origin, 'X-DESK-CSRF': other},
+                        {'Origin': 'https://example.org', 'X-DESK-CSRF': self.token}):
+            connection = http.client.HTTPConnection('127.0.0.1', self.server.server_port, timeout=5)
+            try:
+                connection.putrequest('POST', path)
+                connection.putheader('Content-Length', str(len(self.audio)))
+                connection.putheader('Content-Type', 'application/octet-stream')
+                for name, value in headers.items(): connection.putheader(name, value)
+                connection.endheaders()
+                response = connection.getresponse()
+                self.assertEqual(response.status, 403)
+                self.assertEqual(json.loads(response.read())['error'], 'Same-origin library token required')
+            finally:
+                connection.close()
+        self.assertEqual(json.loads(self.request(self.base + 'api/crescendo')[2])['jobs'], before)
         bad = self.base + 'api/crescendo?title=test&filename=test.exe'
         self.assertEqual(self.request(bad, b'bad', {'Origin': self.origin, 'X-DESK-CSRF': self.token})[0], 400)
         for value in ('nan', '-3', '999'):
