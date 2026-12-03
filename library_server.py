@@ -56,12 +56,24 @@ class LibraryHandler(Handler):
         self.write_bytes(data)
 
     def do_GET(self):
+        try: return self.get_library_request()
+        except PermissionError: return self.storage_error()
+
+    def get_library_request(self):
         if not self.hostok(): return self.reply(403, {'error': 'Invalid Host'})
         path = urllib.parse.urlsplit(self.path).path
         if path == '/api/health':
-            return self.reply(200, {'service': 'desk.local-review', 'multi_library': True,
-                                   'instance_id': self.server.instance_id, 'pid': os.getpid(),
-                                   'asset_root': str(self.server.app_root)})
+            health = {'service': 'desk.local-review', 'multi_library': True,
+                      'instance_id': self.server.instance_id, 'pid': os.getpid(),
+                      'asset_root': str(self.server.app_root)}
+            try:
+                # A listening process is not ready if macOS has revoked file access.
+                for required in (self.server.app_root/'app.html', self.server.libraries.file):
+                    with required.open('rb') as file: file.read(1)
+            except OSError:
+                return self.reply(503, {**health, 'code': 'storage_unavailable',
+                    'error': 'Reference Desk cannot read its framework or library files. Check the drive and macOS folder access, then restart the local service.'})
+            return self.reply(200, health)
         if path == '/api/libraries':
             return self.reply(200, {'libraries': self.server.libraries.list(),
                                    'default_library_id': self.server.libraries.catalog['default_library_id'],
