@@ -243,7 +243,7 @@ body.location-mode{overflow-anchor:none}
 
 /* Keep location navigation anchored while a shortcut reveals the main content. */
 @media(min-width:681px){
- .location-mode .layout>aside{position:sticky;top:var(--desk-header-height,88px);align-self:start;height:calc(100dvh - var(--desk-header-height,88px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
+ .location-mode .layout>aside{position:sticky;top:var(--desk-pinned-header-height,0px);align-self:start;height:calc(100dvh - var(--desk-pinned-header-height,0px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
 }
 
 @media(min-width:681px){.location-mode #sidebarResize{right:0}}
@@ -260,7 +260,8 @@ body.location-mode{overflow-anchor:none}
 .location-tab-panel>.location-library-heading:first-child{margin-top:0}
 @media(max-width:700px){.location-detail-tabs{gap:3px}.location-detail-tabs [role=tab]{padding:9px 11px;font-size:14px}}
 
-.location-detail-tabs{position:sticky;top:var(--desk-header-height,88px);z-index:8;background:var(--paper,#f5f2e9);padding-top:8px}
+/* Tabs belong to the location content and scroll with it. */
+.location-detail-tabs{position:static;background:var(--paper,#f5f2e9);padding-top:8px}
 
 /* Storyboard cards: concise titles, narrative disclosure and status color. */
 .storyboard-image-title{display:block;margin-top:5px;font-weight:500;color:var(--muted)}

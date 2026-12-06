@@ -29,7 +29,7 @@
 @media(prefers-reduced-motion:reduce){.generation-activity>summary::before{transition:none}}
 
 /* The header owns the default tray position; dragging still creates a floating tray. */
-html{scroll-padding-top:calc(var(--desk-header-height,88px) + 12px)}
+html{scroll-padding-top:calc(var(--desk-pinned-header-height,0px) + 12px)}
 body>header{position:sticky;top:0;z-index:1000;gap:20px}
 .generation-activity-dock{position:relative;flex:0 1 350px;min-width:0;margin-left:auto;align-self:center}
 .generation-activity-dock[hidden]{display:none}

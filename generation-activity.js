@@ -44,7 +44,12 @@ function place(x,y){
  return next;
 }
 function keepVisible(){
- if(header)document.documentElement.style.setProperty('--desk-header-height',header.getBoundingClientRect().height+'px');
+ if(header){
+  const height=header.getBoundingClientRect().height,pinned=['sticky','fixed'].includes(getComputedStyle(header).position);
+  document.documentElement.style.setProperty('--desk-header-height',height+'px');
+  // A scrolling header must not leave a phantom gap above navigation.
+  document.documentElement.style.setProperty('--desk-pinned-header-height',(pinned?height:0)+'px');
+ }
  if(position&&!panel.hidden)place(position.x,position.y);
  else if(header){dock.hidden=panel.hidden;panel.style.setProperty('--activity-dropdown-space',Math.max(120,window.innerHeight-summary.getBoundingClientRect().bottom-20)+'px');}
 }

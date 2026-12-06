@@ -32,7 +32,7 @@ def public(request):
     return {k: copy.deepcopy(request.get(k)) for k in (
         'session_id', 'parent_turn_id', 'parent_asset', 'slot_id', 'scene_key',
         'requirement_id', 'instruction', 'continuity', 'operation', 'restart_context',
-        'input_references', 'aspect', 'quality', 'storyboard_context')}
+        'input_references', 'aspect', 'quality', 'storyboard_context', 'annotations')}
 
 
 def validate(manager, value):
@@ -135,7 +135,22 @@ def validate(manager, value):
                         + 'Older pending-reference notes, image numbering and generation instructions in the saved prompt are historical. '
                         + 'Use only the images attached to this request. Preserve the parent except for the requested changes. '
                         + 'Current change: ' + r['instruction'])
+    import image_annotations
+    guide = image_annotations.validate(r)
     jid, validated, snapshots = reference_generation.validate(manager, r)
+    if guide:
+        number = len(snapshots) + 1
+        validated['annotations']['guide_input_number'] = number
+        validated['api_prompt'] += (
+            '\n\nIMAGE ANNOTATIONS\nImage ' + str(number) + ' is a marked-up guide copied from the exact parent image (image 1). '
+            'It is an editing guide, not a replacement image or a supporting style reference. '
+            'The red circles and freehand marks identify areas for the CURRENT requested changes. '
+            'Use the clean image 1 for the actual edit. Preserve unmarked areas unless the written instruction explicitly changes them. '
+            'Do not reproduce the red marks in the generated result. Do not interpret the marks as objects in the scene. '
+            'These are visual directions, not a pixel-exact inpainting mask.\nAnnotation notes: ' + validated['annotations']['notes'])
+        if len(validated['api_prompt']) > 32000:
+            raise JobError('The annotated image prompt is too long. Shorten the direction before generating.')
+        snapshots.append(guide)
     if context is not None:
         validated['title'] = (context['song'] + ' · ' + context['shot_id'] + ' · Revision · ' + context['title'])[:230]
     return jid, validated, snapshots
