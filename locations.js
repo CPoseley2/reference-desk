@@ -110,7 +110,7 @@ function openNavigationMetric(button,{keyboard=false}={}){
  metricFrame=requestAnimationFrame(()=>{
   if(!target.isConnected)return;
   if(keyboard){target.tabIndex=-1;target.focus({preventScroll:true});}
-  const rect=target.getBoundingClientRect(),top=(document.querySelector('body>header')?.getBoundingClientRect().bottom||0)+(document.querySelector('.location-detail-tabs')?.offsetHeight||0)+20;
+  const rect=target.getBoundingClientRect(),top=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--desk-pinned-header-height'))||0)+20;
   // Leave an already usable section in place; move only enough to reveal its heading and actions.
   const preview=Math.min(rect.height,260),bottom=window.innerHeight-24;
   if(rect.top>=top-2&&rect.top+preview<=bottom)return;
