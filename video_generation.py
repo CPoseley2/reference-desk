@@ -14,6 +14,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 import canon_manifest
 import linked_media
 import location_catalog
+import video_audio
 
 WEATHER = {
     '': 'As described in the prompt', 'clear': 'Clear skies', 'overcast': 'Overcast',
@@ -21,7 +22,7 @@ WEATHER = {
     'snow': 'Falling snow', 'blizzard': 'Blizzard', 'wind': 'Strong wind',
 }
 CANVASES = {'landscape': (640, 384), 'portrait': (384, 640), 'square': (512, 512)}
-DURATIONS = (4, 6, 8, 10)
+DURATIONS = (4, 5, 6, 8, 10)
 MAX_REFERENCES = 9
 MAX_CHARACTERS = 9
 MAX_MODEL_PROMPT = 16000
@@ -81,7 +82,11 @@ def engine_config():
             return {'ready': False, 'message': 'Select an authorized MiniMax H3 video model in H3cApp.'}
         if not model.get('has_standard_text_encoder'):
             return {'ready': False, 'message': 'Select an H3 model with its standard text encoder in H3cApp.'}
-        return {'ready': True, 'model': model['name'], 'message': 'Local engine ready'}
+        support = next((e['can'] for e in capabilities.get('text_encoders', [])
+                        if e.get('id') == 'standard' and e.get('can')), {})
+        return {'ready': True, 'model': model['name'], 'message': 'Local engine ready',
+                'audio_modes': {'sync': support.get('forced_audio'),
+                                'reference': support.get('video_audio_references')}}
     except EngineError as error:
         return {'ready': False, 'message': str(error)}
 
@@ -181,6 +186,11 @@ def cast_inputs(payload):
 
 
 def prepare(store, payload, verify_images=True):
+    request, references, _ = assemble(store, payload, verify_images)
+    return request, references
+
+
+def assemble(store, payload, verify_images=True):
     prompt = payload.get('prompt')
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 5000 or '\x00' in prompt:
         raise ValueError('Write a scene prompt of 1–5,000 characters.')
@@ -244,6 +254,21 @@ def prepare(store, payload, verify_images=True):
         notes.append('\n'.join(definition))
     if weather:
         directions.append(f"Weather throughout the clip: {WEATHER[weather]}.")
+    audio = None
+    audio_options = {}
+    if payload.get('audio') is not None:
+        audio, clip = video_audio.selection(store, payload, verify=verify_images)
+        if audio['mode'] == 'sync':
+            directions.append('Match the performance, mouth movements and phrasing to the supplied soundtrack.')
+            if verify_images:
+                audio_options = {'forced_audio_path': str(clip), 'forced_audio_offset': 0}
+        else:
+            if not paths and verify_images:
+                raise ValueError('Attach an image for Reference audio or choose Lip sync in Audio.')
+            directions.append('Use <Audio 1> as the sound and rhythm reference for the performance.')
+            # Only local generation consumes the WAV. The rewrite adapter sees image paths only.
+            if verify_images:
+                paths.append(str(clip))
     final_prompt = payload.get('full_prompt')
     if final_prompt is None:
         description = '\n\n'.join(filter(None, [prompt.strip(), '\n'.join(directions)]))
@@ -255,7 +280,7 @@ def prepare(store, payload, verify_images=True):
     width, height = CANVASES[canvas]
     return {'prompt': final_prompt.strip(),
             'reference_paths': paths, 'size_profile': f'custom-{width}x{height}', 'seconds': seconds,
-            'compute_mode': 'ssdStreaming', 'kind': 'video', 'reuse': 1}, references
+            'compute_mode': 'ssdStreaming', 'kind': 'video', 'reuse': 1, **audio_options}, references, audio
 
 
 def validate_model_prompt(prompt):
@@ -318,10 +343,19 @@ def submit(store, payload):
             if old['fingerprint'] != fingerprint:
                 raise EngineError(409, 'This render ID belongs to an earlier draft.')
             return public(refresh_job(store, old))
-        request, refs = prepare(store, payload)
+        request, refs, audio = assemble(store, payload)
+        if audio:
+            # The model may advertise audio support while another local
+            # model holds the GPU. Don't queue an invalid shot.
+            check = engine('/api/validate', request)
+            if not check.get('valid'):
+                problems = check.get('problems') or ['H3cApp could not validate this audio shot.']
+                raise EngineError(409, str(problems[0]))
         job = {'id': job_id, 'created': time.time(), 'state': 'submitting',
                'fingerprint': fingerprint, 'prompt': request['prompt'], 'references': refs,
                'canvas': payload['canvas'], 'seconds': request['seconds']}
+        if audio:
+            job['audio'] = audio
         write_job(store, job)
         try:
             accepted = engine('/api/generate', {**request, 'client_request_id': job_id})
@@ -462,6 +496,24 @@ def get(handler, path):
         return handler.reply(200, {**engine_config(), 'csrf_token': handler.store.token})
     if path == '/api/video/references':
         return handler.reply(200, catalog(handler.store))
+    if path == '/api/video/audio':
+        try:
+            return handler.reply(200, {'clips': video_audio.clips(handler.store)})
+        except (ValueError, OSError):
+            return handler.reply(503, {'error': 'This library’s audio folder is unavailable.'})
+    match = re.fullmatch(r'/api/video/audio/([a-f0-9]{64})\.wav', path)
+    if match:
+        try:
+            _, _, data = video_audio.read(handler.store, match[1])
+        except (ValueError, OSError):
+            return handler.reply(404, {'error': 'Audio clip unavailable.'})
+        handler.send_response(200)
+        handler.send_header('Content-Type', 'audio/wav')
+        handler.send_header('Content-Length', str(len(data)))
+        handler.send_header('Cache-Control', 'private, no-store')
+        handler.send_header('X-Content-Type-Options', 'nosniff')
+        handler.end_headers()
+        return handler.write_bytes(data)
     if path == '/api/video/jobs':
         return handler.reply(200, {'jobs': list_jobs(handler.store)})
     match = re.fullmatch(r'/api/video/jobs/([a-f0-9]{32})', path)
@@ -482,6 +534,8 @@ def post(handler, path, payload):
         import h3_context_ir
         return h3_context_ir.post(handler, path, payload)
     try:
+        if path == '/api/video/audio':
+            return handler.reply(201, video_audio.save(handler.store, payload))
         if path == '/api/video/prompt':
             request, _ = prepare(handler.store, {**payload, 'full_prompt': None}, verify_images=False)
             return handler.reply(200, {'prompt': request['prompt']})

@@ -112,6 +112,30 @@ then set the weather. The shared limit is nine images across the whole shot.
 location images. **Guide** covers framing, action, camera, sound, and how to
 choose stills for distinct jobs. Start with one strong likeness per character.
 
+#### Audio for a shot
+
+Open **Audio**, choose a song or drop a mono or stereo file into the editor.
+Select **5 s** or **10 s**. Drag the highlighted window, type a start time
+(for example `1:23.450`), or use **Zoom in** for a closer look. **Play** and
+**Loop** audition the selection. Use **−** and **+** to nudge by a tenth of
+a second, or **«** and **»** to move a whole clip. With the waveform focused,
+the arrow keys move by 10 ms, Shift with an arrow moves by a second, and
+Space starts or stops playback.
+
+- **Lip sync** keeps the selected soundtrack and asks H3 to match the
+  performance to it. Name the singer in your prompt when several people appear.
+- **Reference** guides newly generated sound and rhythm. Attach a character
+  or location image and refer to `<Audio 1>` in the model prompt.
+
+**Attach clip** saves the excerpt in this library and sets the video duration.
+Keep the song open to trim another section. **Saved clips** lets you reopen
+an excerpt after leaving Video Studio. **Detach audio** frees the duration
+control and leaves saved clips available. **Save WAV** exports the selection
+without requiring a render. Only the excerpt is saved, as 48 kHz, 16-bit PCM.
+The original file stays on your device. Prompt assist never uploads audio.
+
+#### Prompt and rendering
+
 The scene prompt stays editable. **Review full prompt** shows the exact prompt
 sent to H3, including the numbered bindings between the cast and images.
 Editing the shot references, weather, age, performance, or scene prompt

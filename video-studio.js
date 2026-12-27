@@ -55,12 +55,26 @@
     return data;
   }
 
+  const audio = DESKVideoAudio({
+    draft, api, refresh: drawMonitor,
+    commit(clip) {
+      if (clip?.mode !== draft.audio?.mode) invalidatePrompt();
+      if (clip) {
+        draft.audio = clip;
+        draft.seconds = clip.seconds;
+        $('seconds').value = clip.seconds;
+      } else delete draft.audio;
+      showDraft(); save(); drawAttached(); drawMonitor();
+    }
+  });
+
   function openPage(page, focus = false) {
     if (page === 'preview' && !matchMedia('(max-width: 51rem)').matches) {
       document.querySelector('.monitor h2').focus();
       return;
     }
     if (page === 'preview' && currentPage !== 'preview') studio.dataset.returnPage = currentPage;
+    if (currentPage === 'audio' && page !== 'audio') audio.stop();
     currentPage = page;
     studio.dataset.view = page;
     document.querySelectorAll('[data-page]').forEach(panel => { panel.hidden = panel.dataset.page !== page; });
@@ -72,6 +86,7 @@
       else control.removeAttribute('aria-current');
     });
     if (page === 'cast' && catalog) drawCast();
+    if (page === 'audio') { $('video').pause(); audio.open(); }
     if (page === 'assist') {
       $('assist-images').checked = false;
       refreshRewriteConfig();
@@ -311,6 +326,14 @@
   }
 
   function drawAttached() {
+    $('reference-audio').textContent = draft.audio
+      ? audio.modeLabel(draft.audio.mode) + ' · ' + draft.audio.seconds + ' s at ' + audio.clock(draft.audio.start_ms) : 'Add audio';
+    $('reference-audio').title = draft.audio ? audio.label(draft.audio) : 'Add audio';
+    $('audio-tab').classList.toggle('attached', !!draft.audio);
+    $('audio-tab').title = $('reference-audio').title;
+    $('seconds').disabled = !!draft.audio;
+    $('seconds').title = draft.audio ? 'Duration matches the clip in Audio' : '';
+    document.querySelector('label[for=seconds] span').textContent = draft.audio ? 'Duration · Audio' : 'Duration';
     const refs = referenceList();
     const menu = $('attached-reference');
     menu.replaceChildren(...refs.map(({image, name}, index) =>
@@ -328,6 +351,16 @@
     invalidatePrompt(); showDraft(); save(); drawAttached();
   }
 
+  function audioIssue() {
+    if (audio.pending()) return 'Attach or discard the selection in Audio.';
+    if (!draft.audio) return '';
+    if (engine.audio_modes?.[draft.audio.mode] === false) return 'This engine does not support the selected audio mode.';
+    if (draft.audio.mode === 'reference' && !referenceList().length) return 'Attach an image or switch Audio to Lip sync.';
+    return '';
+  }
+  function canRender() {
+    return !busy && catalog && engine.ready && !jobs.some(item => activeStates.has(item.state)) && !audioIssue();
+  }
   function drawMonitor() {
     const job = jobs.find(item => item.id === shown);
     const active = jobs.find(item => activeStates.has(item.state));
@@ -335,7 +368,8 @@
     const selected = refs[previewIndex];
     const spec = job?.video ? job : draft;
     const size = catalog?.canvases[spec.canvas];
-    $('shot-spec').textContent = size ? size.join(' × ') + ' · ' + spec.seconds + ' s' : '';
+    $('shot-spec').textContent = size ? size.join(' × ') + ' · ' + spec.seconds + ' s'
+      + (spec.audio ? ' · ' + audio.modeLabel(spec.audio.mode) : '') : '';
     const count = job?.video ? job.references.length : refs.length;
     const referenceStatus = !job?.video && selected
       ? 'Picture ' + (previewIndex + 1) + ' of ' + count + ' · ' + selected.name
@@ -355,8 +389,9 @@
     $('stage-text').textContent = activeStates.has(job?.state) ? 'Rendering on this Mac' : refs.length ? 'Reference preview' : 'No clip rendered';
     $('cancel').hidden = !active || !['accepted', 'running'].includes(active.state);
     $('cancel').disabled = busy;
-    $('render').disabled = busy || !catalog || !engine.ready || !!active;
-    const renderStatus = active?.message || job?.message || (engine.ready ? 'Ready to render locally.' : 'Local engine setup required.');
+    $('render').disabled = !canRender();
+    const renderStatus = active?.message || audioIssue() || job?.message || (!engine.ready ? 'Local engine setup required.'
+      : draft.audio ? audio.modeLabel(draft.audio.mode) + ' · ' + draft.audio.seconds + ' s attached' : 'Ready to render locally.');
     if ($('render-status').textContent !== renderStatus) $('render-status').textContent = renderStatus;
     $('progress').hidden = !active;
     if (typeof active?.percent === 'number') $('progress').value = active.percent;
@@ -368,12 +403,13 @@
     menu.replaceChildren(option('', jobs.length ? 'Current shot' : 'No renders yet'));
     for (const job of jobs) {
       const time = new Date(job.created * 1000).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'});
-      menu.add(option(job.id, time + ' · ' + job.state));
+      menu.add(option(job.id, time + ' · ' + job.state + (job.audio ? ' · ' + audio.modeLabel(job.audio.mode) + ' · ' + job.audio.name : '')));
     }
     menu.value = shown;
     $('clip-count').textContent = jobs.length ? String(jobs.length) : '';
     const job = jobs.find(item => item.id === shown);
-    $('clip-detail').textContent = job ? job.message : 'Completed renders are saved with this library.';
+    $('clip-detail').textContent = job ? job.message + (job.audio
+      ? ' ' + job.audio.seconds + ' s at ' + audio.clock(job.audio.start_ms) : '') : 'Completed renders are saved with this library.';
   }
 
   async function checkEngine() {
@@ -663,6 +699,8 @@
   $('engine-check').addEventListener('click', checkEngine);
   $('clips').addEventListener('change', () => { shown = $('clips').value; drawClips(); drawMonitor(); });
   $('render').addEventListener('click', async () => {
+    if (!canRender()) return;
+    audio.stop();
     if (!draft.prompt.trim() || (draft.full_prompt !== null && !draft.full_prompt.trim())) {
       openPage('prompt');
       $(fullView ? 'full-prompt' : 'prompt').focus();
@@ -676,7 +714,7 @@
       updateJob(job);
       if (activeStates.has(job.state) && compact.matches) openPage('preview');
     } catch (error) { $('render-status').textContent = error.message; }
-    finally { busy = false; $('render').disabled = !engine.ready || jobs.some(item => activeStates.has(item.state)); }
+    finally { busy = false; $('render').disabled = !canRender(); }
   });
   $('cancel').addEventListener('click', async () => {
     const active = jobs.find(item => activeStates.has(item.state));
@@ -688,6 +726,7 @@
   });
 
   checkEngine();
+  if (location.hash === '#audio') openPage('audio');
   api('references').then(initCatalog).catch(error => { $('render-status').textContent = error.message; });
   api('jobs').then(data => {
     jobs = data.jobs;

@@ -1,0 +1,98 @@
+/* Audio takes the monitor's width for an accurate, keyboard-accessible timeline. */
+.studio, .workspace, .editor, .page { min-inline-size: 0; }
+.studio[data-view=audio] .workspace { container: sound / size; }
+.studio[data-view=audio] .editor, .studio[data-view=audio] .monitor { display: none; }
+.audio-workspace {
+  grid-column: 1 / -1; display: grid; min-width: 0; min-height: 0;
+  grid-template-columns: minmax(17rem, .82fr) minmax(0, 1.9fr); gap: var(--gap);
+}
+.audio-source, .audio-trimmer {
+  min-width: 0; min-height: 0; display: flex; flex-direction: column;
+  padding: clamp(.8rem, 2vw, 1.4rem); gap: clamp(.65rem, 2vh, 1.15rem);
+  border: 1px solid var(--line); border-radius: .75rem; background: var(--panel);
+}
+.audio-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.audio-heading h2 { font: 400 clamp(1.4rem, 3vw, 2rem)/1.1 Georgia, serif; }
+.audio-switch { display: none; }
+.audio-heading button, .audio-controls button { white-space: nowrap; align-self: center; }
+.audio-segments { display: flex; padding: .18rem; border: 1px solid var(--line); background: #111b16; border-radius: .55rem; }
+.audio-segments button { flex: 1; min-height: 2rem; background: transparent; border-color: transparent; font-size: .92rem; padding-inline: .7rem; }
+.audio-segments [aria-pressed=true], #audio-loop[aria-pressed=true] { background: #37472e; border-color: #81945f; color: var(--accent); }
+.audio-mode { display: grid; gap: .55rem; }
+#audio-choose {
+  flex: 1 1 11rem; max-height: 16rem; min-height: 3rem; display: grid; align-content: center;
+  justify-items: center; gap: .35rem; border: 1px dashed #657e68; background: #152119; color: var(--accent);
+}
+#audio-choose:hover, .audio-workspace.dragging #audio-choose { background: #2b3829; border-color: var(--accent); }
+#audio-choose span { font-size: .87rem; color: var(--muted); }
+#audio-saved { min-width: 0; text-overflow: ellipsis; }
+.audio-track { font-size: .93rem; color: var(--muted); }
+#audio-name { white-space: nowrap; overflow-x: auto; scrollbar-width: thin; }
+#audio-zoom { min-height: 1.9rem; font-size: .85rem; padding: .18rem .6rem; }
+.audio-wave { flex: 1 1 8rem; min-height: 3.75rem; position: relative; background: #0e1712; border: 1px solid var(--line); border-radius: .5rem; }
+#audio-wave { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#audio-wave:active { cursor: grabbing; }
+#audio-wave[aria-disabled=true] { cursor: default; }
+#audio-empty { position: absolute; inset: 0; pointer-events: none; display: grid; place-content: center; text-align: center; padding: .3rem; color: var(--muted); }
+.audio-time, .audio-controls, .audio-nudge { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.audio-time { font-size: .9rem; color: var(--muted); }
+.audio-time > span, #audio-export { margin-inline-start: auto; }
+.audio-nudge { gap: .25rem; flex-wrap: nowrap; }
+.audio-nudge button { min-height: 2rem; padding: .25rem .51rem; }
+#audio-start, #audio-end { color: var(--text); font: 500 .94rem/1.2 ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+#audio-start { width: 11ch; background: #101914; padding: .42rem .2rem; border: 1px solid var(--line); border-radius: .4rem; text-align: center; }
+#audio-end { padding-left: .25rem; }
+#audio-play { min-width: 5.1rem; }
+#audio-status { overflow-wrap: anywhere; }
+#audio-status[data-error=true] { color: #ffc29d; }
+#audio-tab.attached::after { content: ''; display: inline-block; background: var(--accent); width: .44rem; height: .44rem; margin-left: .36rem; border-radius: 50%; vertical-align: middle; }
+@container sound (max-height: 29rem) {
+  .audio-source, .audio-trimmer { padding: .75rem; gap: .55rem; }
+  #audio-choose svg { display: none; }
+  .audio-mode { gap: .3rem; }
+}
+@container sound (max-width: 49rem) or (max-height: 23rem) {
+  .audio-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .audio-workspace[data-panel=source] .audio-trimmer, .audio-workspace[data-panel=trim] .audio-source { display: none; }
+  .audio-switch { display: inline-block; }
+  .audio-source { align-self: stretch; }
+  .audio-trimmer h2 { display: none; }
+}
+@container sound (max-width: 36rem) {
+  .audio-time, .audio-controls { gap: .32rem; justify-content: space-between; }
+  .audio-time > span, #audio-export { margin: 0; }
+  .audio-controls button { padding-inline: .55rem; font-size: .9rem; flex: 1 0 auto; }
+  .audio-source, .audio-trimmer { padding: .65rem; }
+}
+@container sound (max-width: 24rem) {
+  .audio-time { display: grid; grid-template-columns: auto 1fr; align-items: center; }
+  .audio-nudge { grid-column: 1 / -1; grid-row: 2; }
+  .audio-nudge button { flex: 1; padding-inline: .26rem; }
+  .audio-time > span { justify-self: end; }
+}
+@container sound (max-height: 23rem) and (min-width: 32rem) {
+  .audio-heading button, .audio-controls button, .audio-source button, .audio-source select { min-height: 1.9rem; padding-block: .24rem; }
+  .audio-source, .audio-trimmer { gap: .35rem; padding: .45rem .6rem; }
+  .audio-heading h2 { font-size: 1.35rem; }
+  .audio-trimmer { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+  .audio-track { margin-left: .4rem; }
+  .audio-wave, .audio-time, .audio-controls, #audio-status { grid-column: 1 / -1; }
+  .audio-wave { min-height: 0; }
+  .audio-time { justify-content: center; }
+  .audio-time > span { margin-left: .5rem; }
+  .audio-source { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto; align-items: center; column-gap: .8rem; }
+  .audio-source .audio-heading { grid-column: 1 / -1; }
+  .audio-mode { grid-column: 2; grid-row: 2 / 4; }
+  #audio-choose { height: 100%; }
+  #audio-detach { grid-column: 2; grid-row: 1; margin-right: 5.5rem; justify-self: end; align-self: center; }
+  .audio-source .audio-heading { grid-row: 1; }
+}
+@container sound (max-height: 15rem) and (min-width: 32rem) {
+  .audio-trimmer { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .audio-trimmer #audio-status { grid-column: 2; grid-row: 3; align-self: center; line-height: 1.1; }
+  .audio-time { grid-column: 1; grid-row: 3; }
+  .audio-nudge { gap: .16rem; }
+  .audio-nudge button { padding-inline: .32rem; }
+  .audio-trimmer, .audio-source { padding-block: .25rem; gap: .2rem; }
+  .audio-controls button, .audio-nudge button, #audio-start { min-height: 1.7rem; padding-block: .15rem; }
+}
