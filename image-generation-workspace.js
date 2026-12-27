@@ -65,7 +65,15 @@ function mountReference(host,{characterId,type,lookId=null}){
  return mount(host,{context:{characterId,type,lookId},storageKey:key,jobKey:key+':job',defaults:{character:characterId,type,look:lookId||'',title:c.name+' — '+type,direction:directions[type]||'Describe the reference image you want to create.',aspect:type==='Individual emotion'?'1:1 square':type==='Portrait / likeness'?'2:3 portrait':'3:2 landscape',inputs}});
 }
 const workspace=document.createElement('main');workspace.id='generationWorkspace';workspace.hidden=true;document.querySelector('.layout').append(workspace);
-const button=document.createElement('button');button.id='generationTab';button.type='button';button.setAttribute('aria-pressed','false');button.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="m4 18 5-6 4 4 3-3 5 5M16 1v6m-3-3h6"/></svg><span>Image Generation</span>';document.querySelector('.desk-switch').append(button);
+const button=document.createElement('button');button.id='generationTab';button.type='button';
+button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Image Generation');button.setAttribute('aria-controls','generationWorkspace');button.title='Image Generation';
+button.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="m4 18 5-6 4 4 3-3 5 5M16 1v6m-3-3h6"/></svg>';
+const librarySwitcher=$('librarySwitcher'),libraryTools=document.createElement('div');
+libraryTools.className='header-library-tools';libraryTools.setAttribute('role','group');libraryTools.setAttribute('aria-label','Library and image tools');
+const videoLink=document.createElement('a');videoLink.href='video-studio.html';videoLink.id='videoStudioLink';
+videoLink.textContent='Video';videoLink.setAttribute('aria-label','Video Studio');videoLink.title='Video Studio';
+libraryTools.setAttribute('aria-label','Library and generation tools');
+librarySwitcher.before(libraryTools);libraryTools.append(librarySwitcher,button,videoLink);
 let active=false,editor=null;
 function leave(){active=false;workspace.hidden=true;$('main').hidden=false;button.setAttribute('aria-pressed','false');}
 for(const id of ['charactersTab','locationsTab','home'])$(id).addEventListener('click',leave,{capture:true});

@@ -55,6 +55,12 @@ class LibraryHandler(Handler):
         self.end_headers()
         self.write_bytes(data)
 
+    def do_HEAD(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if re.fullmatch(r'/libraries/[a-f0-9]{32}/api/video/media/[a-f0-9]{32}\.mp4', path):
+            return self.do_GET()
+        self.send_error(404)
+
     def do_GET(self):
         try: return self.get_library_request()
         except PermissionError: return self.storage_error()

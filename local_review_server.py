@@ -136,6 +136,9 @@ class Handler(BaseHTTPRequestHandler):
   if not self.hostok():return self.reply(403,{'error':'Invalid Host'})
   parsed=urllib.parse.urlsplit(self.path);path=urllib.parse.unquote(parsed.path)
   if path=='/api/health':return self.reply(200,{'service':'desk.local-review','bulk_approvals':True,'image_generation':True,'instance_id':self.server.instance_id,'pid':os.getpid(),'asset_root':str(self.store.root)})
+  if path.startswith('/api/video/'):
+   import video_generation
+   return video_generation.get(self,path)
   if path=='/api/location-editing':
    import location_editing
    return self.reply(200,location_editing.history(self.generation,urllib.parse.parse_qs(parsed.query).get('location_id',[None])[0]))
@@ -174,6 +177,9 @@ class Handler(BaseHTTPRequestHandler):
    if not 0<n<=(29*1024*1024 if self.path in ['/api/references','/api/location-references'] else MAX):return self.reply(413,{'error':'Invalid payload size'})
    v=json.loads(self.rfile.read(n))
    if not isinstance(v,dict):raise ValueError('Request must be an object')
+   if self.path.startswith('/api/video/'):
+    import video_generation
+    return video_generation.post(self,self.path,v)
    if self.path=='/api/generation/check':return self.reply(200,self.generation.config(check=True))
    if self.path=='/api/generation/jobs':return self.reply(202,self.generation.submit(v))
    if self.path.startswith('/api/generation/jobs/') and self.path.endswith('/retry-save'):

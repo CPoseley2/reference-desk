@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'">
+  <title>Video Studio — Reference Desk</title>
+  <link rel="stylesheet" href="video-studio.css?v=audio-1">
+  <link rel="stylesheet" href="ui-assets/video-audio.css?v=1">
+  <script defer src="library-context.js"></script>
+  <script defer src="app-context.js"></script>
+  <script defer src="ui-assets/video-audio.js?v=1"></script>
+  <script defer src="video-studio.js?v=audio-1"></script>
+</head>
+<body>
+  <header class="studio-header">
+    <a class="back" href="./" aria-label="Back to Reference Desk">← <span>Reference Desk</span></a>
+    <h1>Video Studio</h1>
+    <button class="engine-pill" type="button" data-open="engine"><i></i><span id="engine-short">Checking engine…</span></button>
+  </header>
+
+  <main class="studio">
+    <nav class="work-tabs" aria-label="Video workspace">
+      <button type="button" data-open="cast">Cast</button>
+      <button type="button" data-open="character" aria-current="page">Character</button>
+      <button type="button" data-open="location">Location</button>
+      <button type="button" data-open="references">References</button>
+      <button type="button" data-open="audio" id="audio-tab">Audio</button>
+      <button type="button" data-open="weather">Weather</button>
+      <button type="button" data-open="prompt">Prompt</button>
+      <button type="button" class="ultra-only" data-open="format">Format</button>
+      <button type="button" data-open="clips">Clips</button>
+      <button type="button" data-open="guide">Guide</button>
+      <button type="button" data-open="preview" class="compact-preview">Preview</button>
+    </nav>
+
+    <div class="workspace">
+      <section class="editor" aria-label="Shot settings">
+        <section data-page="cast" class="page" hidden>
+          <div class="page-heading"><h2>Cast</h2><button id="cast-add" class="quiet" type="button" disabled>Add character</button></div>
+          <div class="cast-cards" id="cast-cards" role="group" aria-label="Cast members"></div>
+          <label class="field cast-select" for="cast-member"><span>Cast member to edit</span><select id="cast-member" disabled></select></label>
+          <div class="inline-actions">
+            <button class="quiet" type="button" data-open="character">Edit character</button>
+            <button id="cast-direction" class="quiet" type="button" data-open="performance" disabled>Performance</button>
+            <button id="cast-remove" class="quiet" type="button" disabled>Remove</button>
+          </div>
+        </section>
+
+        <section data-page="performance" class="page performance-page" hidden>
+          <div class="page-heading"><h2>Performance</h2><button class="quiet" type="button" data-open="cast">Back to cast</button></div>
+          <label id="performance-label" class="supporting" for="performance">Action, expression or dialogue</label>
+          <textarea id="performance" maxlength="400" disabled placeholder="She braces against the wind, then looks back over her shoulder."></textarea>
+        </section>
+
+        <section data-page="character" class="page">
+          <div class="page-heading"><h2>Character</h2><span class="model-name" id="character-slot">MiniMax H3</span></div>
+          <label class="field" for="character"><span>From this library</span><select id="character"><option value="">No character selected</option></select></label>
+          <div class="age-row">
+            <label for="age">Apparent age <output id="age-value" for="age">Desk age</output></label>
+            <input id="age" type="range" min="1" max="100" value="30" disabled>
+            <button class="quiet" id="age-reset" type="button" disabled>Reset</button>
+          </div>
+          <div id="character-picker" class="picker" hidden></div>
+          <div class="character-actions">
+            <button type="button" class="quiet ultra-only" id="browse-age" data-open="age" disabled>Set age</button>
+            <button type="button" class="quiet short-only" id="browse-character" data-open="character-images" disabled>Browse character images</button>
+          </div>
+        </section>
+
+        <section data-page="location" class="page" hidden>
+          <div class="page-heading"><h2>Location</h2></div>
+          <label class="field" for="location"><span>From this library</span><select id="location"><option value="">No location selected</option></select></label>
+          <div id="location-picker" class="picker" hidden></div>
+          <button type="button" class="quiet short-only" id="browse-location" data-open="location-images" disabled>Browse location images</button>
+        </section>
+
+        <section data-page="age" class="page" hidden>
+          <div class="page-heading"><h2>Apparent age</h2><button type="button" class="quiet" data-open="character">Back</button></div>
+        </section>
+        <section data-page="character-images" class="page image-page" hidden>
+          <div class="page-heading"><h2>Character images</h2><button type="button" class="quiet" data-open="character">Back</button></div>
+        </section>
+        <section data-page="location-images" class="page image-page" hidden>
+          <div class="page-heading"><h2>Location images</h2><button type="button" class="quiet" data-open="location">Back</button></div>
+        </section>
+
+        <section data-page="references" class="page" hidden>
+          <div class="page-heading"><h2>References</h2><span id="references-summary" class="model-name"></span></div>
+          <label class="field" for="attached-reference"><span>Images in prompt order</span><select id="attached-reference" disabled></select></label>
+          <div class="inline-actions">
+            <button id="reference-remove" class="quiet" type="button" disabled>Remove image</button>
+            <button id="reference-preview" class="quiet" type="button" data-open="preview">Show preview</button>
+            <button id="reference-audio" class="quiet" type="button" data-open="audio">Add audio</button>
+          </div>
+        </section>
+
+        <section data-page="weather" class="page" hidden>
+          <div class="page-heading"><h2>Weather</h2></div>
+          <p class="supporting">Set the conditions for the whole clip.</p>
+          <div id="weather-options" class="weather-options" role="group" aria-label="Weather for the shot"></div>
+          <label class="short-only field" for="weather-select"><span>Conditions</span><select id="weather-select"></select></label>
+        </section>
+
+        <section data-page="prompt" class="page prompt-page" hidden>
+          <div class="page-heading">
+            <h2 id="prompt-title">Scene prompt</h2>
+            <div class="prompt-tools">
+              <button class="quiet" type="button" id="prompt-review" aria-label="Review full prompt">Review</button>
+              <button class="quiet" type="button" data-open="assist" aria-label="Improve with MiniMax">Improve</button>
+            </div>
+          </div>
+          <label class="supporting" for="prompt">Describe action, camera, light, and sound. The Desk adds your selections.</label>
+          <textarea id="prompt" maxlength="5000" placeholder="A steady tracking shot follows the character as they cross the ridge. Snow sweeps across the foreground. Wind and footsteps fill the soundtrack."></textarea>
+          <label class="supporting" for="full-prompt" id="full-label" hidden>Edit the text sent to H3. See References for picture numbers.</label>
+          <textarea id="full-prompt" maxlength="16000" hidden></textarea>
+          <div class="format">
+            <label class="field" for="canvas"><span>Frame</span><select id="canvas"></select></label>
+            <label class="field" for="seconds"><span>Duration</span><select id="seconds"></select></label>
+          </div>
+        </section>
+
+        <section data-page="assist" class="page" hidden>
+          <div class="page-heading"><h2>Prompt assist</h2><button class="quiet" type="button" data-open="prompt">Back</button></div>
+          <p id="assist-description" class="supporting">Send the shot text and Desk selections to MiniMax. API usage may be billed.</p>
+          <label class="assist-images"><input type="checkbox" id="assist-images" disabled><span id="assist-images-label">Include attached images</span></label>
+          <p id="assist-config-status" class="supporting" role="status"></p>
+          <div class="inline-actions">
+            <button class="quiet" type="button" id="assist-send" aria-label="Request rewrite" disabled>Rewrite</button>
+            <button class="quiet" type="button" data-open="assist-key" id="assist-key-button" aria-label="Set API key">Set key</button>
+            <button class="quiet" type="button" data-open="assist-result" id="assist-last" hidden>Last rewrite</button>
+          </div>
+        </section>
+
+        <section data-page="assist-key" class="page" hidden>
+          <div class="page-heading"><h2>MiniMax API key</h2><button class="quiet" type="button" data-open="assist">Back</button></div>
+          <form id="assist-key-form" class="assist-key-form">
+            <label class="field" for="assist-key"><span>Pay-as-you-go API key</span>
+              <input type="password" id="assist-key" maxlength="512" autocomplete="off" spellcheck="false" required>
+            </label>
+            <div class="inline-actions">
+              <button class="quiet" type="submit" id="assist-key-save">Save key</button>
+              <a href="https://platform.minimax.io/console/keys" target="_blank" rel="noreferrer">Get an API key ↗</a>
+            </div>
+            <p class="supporting" id="assist-key-status" role="status"></p>
+          </form>
+        </section>
+
+        <section data-page="assist-result" class="page performance-page" hidden>
+          <div class="page-heading"><h2>MiniMax rewrite</h2>
+            <div class="prompt-tools">
+              <button class="quiet" type="button" data-open="assist">Back</button>
+              <button class="quiet" type="button" id="assist-apply" disabled>Apply</button>
+            </div>
+          </div>
+          <p class="supporting" id="assist-status" role="status"></p>
+          <textarea id="assist-result" aria-label="Edit the proposed MiniMax rewrite" maxlength="16000" hidden></textarea>
+        </section>
+
+        <section data-page="format" class="page" hidden>
+          <div class="page-heading"><h2>Frame and duration</h2></div>
+        </section>
+
+        <section data-page="clips" class="page" hidden>
+          <div class="page-heading"><h2>Clips</h2><span id="clip-count" class="model-name"></span></div>
+          <label class="field" for="clips"><span>Render from this library</span><select id="clips"></select></label>
+          <p id="clip-detail" class="supporting"></p>
+          <button class="quiet clip-preview" type="button" data-open="preview">Show preview</button>
+        </section>
+
+        <section data-page="guide" class="page guide-copy" hidden>
+          <div class="page-heading"><h2>Shot guide</h2><button class="quiet" type="button" data-open="guide-references">Reference tips</button></div>
+          <p>Start with one clear action in four seconds. Describe framing, camera pace, and sound. Name each speaker.</p>
+          <a href="https://github.com/MiniMax-AI/MiniMax-H3/blob/main/skills/h3-prompt-writing/references/base-en.txt" rel="noreferrer">MiniMax shot guide ↗</a>
+        </section>
+        <section data-page="guide-references" class="page guide-copy" hidden>
+          <div class="page-heading"><h2>Reference tips</h2><button class="quiet" type="button" data-open="guide">Shot guide</button></div>
+          <p>Start with one likeness per character. Add wardrobe or location stills for distinct details. Check picture numbers in References.</p>
+          <a href="https://github.com/MiniMax-AI/MiniMax-H3/blob/main/skills/h3-prompt-writing/references/ref-en.txt" rel="noreferrer">MiniMax reference guide ↗</a>
+        </section>
+
+        <section data-page="engine" class="page" hidden>
+          <div class="page-heading"><h2>Local engine</h2></div>
+          <p id="engine-message" class="supporting" role="status">Checking H3cApp…</p>
+          <div class="engine-help">
+            <p>In H3cApp, select an authorized H3 model with Ref2VA and its standard text encoder. Enable <strong>Use the API</strong> in Settings.</p>
+            <a class="engine-docs" href="https://github.com/JunzoKamahara/H3cApp" rel="noreferrer">H3cApp setup ↗</a>
+            <div class="license-note">
+              <p>MiniMax requires separate authorization for local deployment in the U.S., EU, UK, and South Korea.</p>
+              <a href="https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/QA-about-License.md" rel="noreferrer">MiniMax licensing ↗</a>
+            </div>
+            <button class="quiet ultra-only" type="button" data-open="license">Model license</button>
+          </div>
+          <div class="engine-actions"><button class="quiet" id="engine-check" type="button">Check connection</button>
+          <button class="quiet short-only" type="button" data-open="engine-help">Setup instructions</button></div>
+        </section>
+        <section data-page="engine-help" class="page" hidden>
+          <div class="page-heading"><h2>Engine setup</h2><button class="quiet" type="button" data-open="engine">Back</button></div>
+        </section>
+        <section data-page="license" class="page" hidden>
+          <div class="page-heading"><h2>Model license</h2><button class="quiet" type="button" data-open="engine-help">Back</button></div>
+        </section>
+      </section>
+
+      <section data-page="audio" class="audio-workspace" data-panel="source" aria-label="Audio editor" hidden>
+        <section class="audio-source">
+          <div class="audio-heading">
+            <h2>Audio reference</h2>
+            <button type="button" class="quiet audio-switch" id="audio-trim">Trim →</button>
+          </div>
+          <input type="file" id="audio-file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.aiff" hidden>
+          <button type="button" id="audio-choose">
+            <svg width="42" height="32" viewBox="0 0 42 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+              <path d="M3 14v4M9 9v14M15 3v26M21 12v8M27 6v20M33 10v12M39 14v4"/>
+            </svg>
+            <strong>Choose a song</strong>
+            <span>or drop an audio file here</span>
+          </button>
+          <label class="field" for="audio-saved"><span>Saved clips in this library</span>
+            <select id="audio-saved" disabled><option value="">No saved clips</option></select>
+          </label>
+          <div class="audio-mode">
+            <div class="audio-segments" role="group" aria-label="How to use the audio">
+              <button type="button" id="audio-sync" aria-pressed="true">Lip sync</button>
+              <button type="button" id="audio-reference" aria-pressed="false">Reference</button>
+            </div>
+            <p class="supporting" id="audio-explain">Keep the clip as the soundtrack. H3 matches the performance to it.</p>
+          </div>
+          <button type="button" class="quiet" id="audio-detach" hidden>Detach audio</button>
+        </section>
+        <section class="audio-trimmer">
+          <div class="audio-heading">
+            <button type="button" class="quiet audio-switch" id="audio-source">← Source</button>
+            <h2>Trim clip</h2>
+            <div class="audio-segments" role="group" aria-label="Clip duration">
+              <button type="button" id="audio-five" aria-pressed="true">5 s</button>
+              <button type="button" id="audio-ten" aria-pressed="false">10 s</button>
+            </div>
+          </div>
+          <div class="audio-heading audio-track">
+            <span id="audio-name">No song selected</span>
+            <button type="button" id="audio-zoom" class="quiet" aria-pressed="false" disabled>Zoom in</button>
+          </div>
+          <div class="audio-wave">
+            <canvas id="audio-wave" role="slider" aria-label="Clip start" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"
+              aria-disabled="true" tabindex="-1"></canvas>
+            <p id="audio-empty">Choose a song to see its waveform</p>
+          </div>
+          <div class="audio-time">
+            <label for="audio-start">Start</label>
+            <div class="audio-nudge">
+              <button type="button" id="audio-previous" title="Back one clip" aria-label="Back one clip">«</button>
+              <button type="button" id="audio-earlier" title="Start 0.1 seconds earlier" aria-label="Start 0.1 seconds earlier">−</button>
+              <input id="audio-start" type="text" value="0:00.000" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Start time in minutes and seconds">
+              <button type="button" id="audio-later" title="Start 0.1 seconds later" aria-label="Start 0.1 seconds later">+</button>
+              <button type="button" id="audio-next" title="Forward one clip" aria-label="Forward one clip">»</button>
+            </div>
+            <span>End <output id="audio-end" for="audio-start">0:05.000</output></span>
+          </div>
+          <div class="audio-controls">
+            <button type="button" id="audio-play">▶ Play</button>
+            <button type="button" id="audio-loop" aria-pressed="false">Loop</button>
+            <button type="button" id="audio-export" class="quiet">Save WAV</button>
+            <button type="button" id="audio-discard" class="quiet" hidden>Discard</button>
+            <button type="button" id="audio-attach" class="render" disabled>Attach clip</button>
+          </div>
+          <p class="supporting" id="audio-status" role="status">Only attached clips are saved in this library.</p>
+        </section>
+      </section>
+
+      <section class="monitor" aria-label="Preview monitor">
+        <div class="monitor-bar"><h2>Preview</h2><span id="shot-spec"></span></div>
+        <div class="stage">
+          <div class="plate" id="plate">
+            <img id="stage-location" alt="" hidden>
+            <img id="stage-character" alt="" hidden>
+            <div class="stage-guide" aria-hidden="true"></div>
+            <div class="stage-center"><span id="stage-text">No clip rendered</span></div>
+          </div>
+          <video id="video" controls playsinline preload="metadata" aria-label="Generated clip" hidden></video>
+        </div>
+        <div class="monitor-footer">
+          <span id="reference-count" aria-live="polite">0 image references</span>
+          <div class="preview-steps" id="preview-steps" hidden>
+            <button type="button" id="preview-prev" aria-label="Previous attached image">←</button>
+            <button type="button" id="preview-next" aria-label="Next attached image">→</button>
+          </div>
+          <a id="download" hidden download>Save MP4 ↓</a>
+        </div>
+      </section>
+    </div>
+
+    <footer class="render-bar">
+      <div class="status" aria-live="polite"><span id="render-status">Loading this library…</span><progress id="progress" max="100" hidden aria-label="Local rendering progress"></progress></div>
+      <button class="quiet" id="cancel" type="button" hidden>Cancel</button>
+      <button class="render" id="render" type="button" disabled><span aria-hidden="true">▶</span> Render video</button>
+    </footer>
+  </main>
+</body>
+</html>
