@@ -102,6 +102,41 @@ The image-generation integration uses your own OpenAI API account. Model availab
 
 Offline tests simulate generation. Live paid generation has not been verified for this release.
 
+## Local video generation
+
+Open a library and choose **Video** beside Image Generation. Use **Cast** to
+add or switch characters. Each cast member can have an apparent age, separate
+performance direction, and their own images. Choose a location and its images,
+then set the weather. The shared limit is nine images across the whole shot.
+**References** shows the picture numbers in cast order, followed by the
+location images. **Guide** covers framing, action, camera, sound, and how to
+choose stills for distinct jobs. Start with one strong likeness per character.
+
+The scene prompt stays editable. **Review full prompt** shows the exact prompt
+sent to H3, including the numbered bindings between the cast and images.
+Editing the shot references, weather, age, performance, or scene prompt
+rebuilds that text. **Improve** opens [MiniMax Context-IR](https://platform.minimax.io/docs/api-reference/video-generation-v2-h3-context-ir).
+This optional, billed API uses a MiniMax Pay-as-you-go key entered in
+**Set API key** or supplied as `MINIMAX_API_KEY`. When you request a
+rewrite, the scene prompt and selected Desk details go to MiniMax. The app sends
+image files only when you select **Include attached images**. Edit the returned
+prompt before you apply it. H3cApp renders the clip locally.
+
+Video Studio connects to H3cApp on this Mac over its authenticated loopback
+API. Install a compatible [H3cApp release](https://github.com/JunzoKamahara/H3cApp/releases),
+select an authorized MiniMax H3 video model with the standard text encoder
+and Ref2VA, then enable **Use the API** in H3cApp’s General Settings. In Video
+Studio, select **Engine setup** and **Check connection**. Keep H3cApp open
+while a clip renders. Saved clips are available under **Clips** in the owning
+library and can be exported as MP4.
+
+The [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE)
+excludes the U.S., EU, UK, and South Korea. MiniMax has a separate
+[authorization process](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/QA-about-License.md)
+for those territories. The local renderer uses the H3 Base runtime.
+MiniMax’s hosted Context-IR and 2K regeneration are separate parts of the
+[full 2K pipeline](https://github.com/MiniMax-AI/MiniMax-H3).
+
 ## Optional Crescendo audio analysis
 
 Analyze a recording locally, inspect musical events, and review suggested cuts. Install
@@ -129,7 +164,7 @@ Requires macOS 13+ and Xcode command-line tools. This builds `Reference Desk.app
 ## Development
 
 ```sh
-python3 -B -m unittest -v test_framework test_libraries test_linked_library test_storyboard test_outreach test_library_covers test_api_diagnostics test_revision_context
+python3 -B -m unittest -v test_framework test_libraries test_linked_library test_video_generation test_storyboard test_outreach test_library_covers test_api_diagnostics test_revision_context
 python3 -B -m unittest discover -s command-center -p 'test_*.py'
 node --test tests/*.test.js command-center/tests/*.test.js
 python3 scripts/check_distribution.py

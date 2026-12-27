@@ -13,6 +13,24 @@ def clean_text(value,limit):
 def obsolete(store,a):
  choices=store.read()['choices'];item=next((i for i in choices.get('items',[]) if i['id']==a['id']),{})
  return item.get('obsolete') is True or (item.get('obsolete') is not False and a.get('status')=='Obsolete')
+
+def image_approved(location, asset, slot=None):
+ if not asset:
+  return False
+ aid, sha = asset['id'], asset['sha256']
+ if slot:
+  scoped = location.get('view_approvals', {}).get(slot, {}).get(aid)
+  if scoped and scoped.get('source_sha256') == sha:
+   return scoped.get('approved') is True
+ else:
+  linked = [sid for sid, ids in location.get('references', {}).items() if aid in ids]
+  if linked:
+   return any(image_approved(location, asset, sid) for sid in linked)
+ approval = location.get('approvals', {}).get(aid, {})
+ canonical = location.get('canonical_source', {})
+ return ((approval.get('approved') is True and approval.get('source_sha256') == sha)
+         or (canonical.get('id') == aid and canonical.get('source_sha256') == sha))
+
 def mutate(store,m,aa,route,r):
  from reference_catalog import tags,image_file,Conflict
  locations=m.setdefault('locations',[]);m.setdefault('location_slots',slot_definitions());changed=[];new_count=0
